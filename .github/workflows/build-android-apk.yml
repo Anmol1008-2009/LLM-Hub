@@ -59,7 +59,21 @@ jobs:
           SDKMANAGER=$(find "${SDK_ROOT}/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)
           echo "Using sdkmanager: ${SDKMANAGER}"
           yes | "${SDKMANAGER}" --licenses > /dev/null || true
-          "${SDKMANAGER}" "platform-tools" "platforms;android-37" "ndk;29.0.13113456" "cmake;3.31.6"
+          echo "=== Available android-37 / ndk 29 / cmake 3.31 packages ==="
+          "${SDKMANAGER}" --list 2>/dev/null | grep -E "platforms;android-37|build-tools;37|ndk;29\.|cmake;3\.31" || true
+          PLATFORM_PKG=$("${SDKMANAGER}" --list 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37(\.0)?$' | sort -V | tail -n 1)
+          if [ -z "$PLATFORM_PKG" ]; then
+            echo "Trying preview channel for android-37..."
+            PLATFORM_PKG=$("${SDKMANAGER}" --channel=3 --list 2>/dev/null | awk '{print $1}' | grep -E '^platforms;android-37' | sort -V | tail -n 1)
+            CHANNEL_FLAG="--channel=3"
+          else
+            CHANNEL_FLAG=""
+          fi
+          echo "Selected platform package: ${PLATFORM_PKG:-NONE}"
+          "${SDKMANAGER}" "platform-tools" "ndk;29.0.13113456" "cmake;3.31.6"
+          if [ -n "$PLATFORM_PKG" ]; then
+            "${SDKMANAGER}" ${CHANNEL_FLAG} "${PLATFORM_PKG}" || true
+          fi
           echo "=== Installed SDK packages ==="
           "${SDKMANAGER}" --list_installed || true
 
